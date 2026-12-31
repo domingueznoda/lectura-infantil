@@ -2,6 +2,7 @@ import { LetterId, SYLLABLE_BY_ID } from '../data/phonicsData';
 import { normalizeWordKey, TTS_CATALOG } from '../data/ttsCatalog';
 
 const ASSET_BASE = import.meta.env.BASE_URL;
+const AUDIO_ASSET_VERSION = 'v4';
 
 const BUNDLED_KEYS = new Set<string>(Object.keys(TTS_CATALOG));
 
@@ -203,7 +204,7 @@ class PhonicsAudioEngine {
 
     const task = (async () => {
       const url = BUNDLED_KEYS.has(key)
-        ? `${ASSET_BASE}src/assets/audio/${encodeURIComponent(key)}.wav`
+        ? `${ASSET_BASE}src/assets/audio/${encodeURIComponent(key)}.wav?v=${AUDIO_ASSET_VERSION}`
         : `${ASSET_BASE}api/tts/${encodeURIComponent(key)}`;
 
       try {

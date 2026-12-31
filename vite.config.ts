@@ -27,7 +27,7 @@ export default defineConfig(() => {
           name: 'SonidoMapa — Aprende a Leer',
           short_name: 'SonidoMapa',
           description:
-            'Juego y mapa interactivo de sonidos en español para enseñar a leer a niños con las vocales, la S y la L.',
+            'Juego y mapa interactivo de sonidos en español para enseñar a leer a niños con las vocales y las letras S, L, M y P.',
           lang: 'es',
           theme_color: '#2563EB',
           background_color: '#F6F8FC',
@@ -56,17 +56,21 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
+          ignoreURLParametersMatching: [/^v$/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,wav,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: /\.(?:wav|jpg|jpeg|png|svg)$/i,
-              handler: 'CacheFirst',
+              urlPattern: /\.(?:jpg|jpeg|png|svg)$/i,
+              handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'sonidomapa-media-cache',
+                cacheName: 'sonidomapa-img-cache-v2',
                 expiration: {
-                  maxEntries: 120,
+                  maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
@@ -105,8 +109,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
