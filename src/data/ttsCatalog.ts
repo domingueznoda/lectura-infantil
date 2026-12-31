@@ -9,6 +9,12 @@ const LETTER_STYLE_S =
 const LETTER_STYLE_L =
   "Warm, cheerful Spanish kindergarten teacher demonstrating ONLY the pure sustained alveolar lateral sound of the Spanish letter L with the tip of the tongue touching the roof of the mouth: a clear, bright, open continuous 'llllll'. Never say the letter name 'ele', never sound like 'mmm', and do not add a vowel.";
 
+const LETTER_STYLE_M =
+  "Warm, cheerful Spanish kindergarten teacher demonstrating ONLY the pure sustained bilabial nasal sound of the letter M with closed lips: a warm, steady humming 'mmmmmm'. Never say the letter name 'eme' and never add any vowel.";
+
+const LETTER_STYLE_P =
+  "Spanish speech therapist demonstrating ONLY the isolated voiceless bilabial plosive phoneme /p/: two short, crisp, purely unvoiced lip-pop air bursts with zero vowel sound. Never say 'pe' or 'pa'.";
+
 const vowelStyle = (vowel: string, cue: string) =>
   `Warm, cheerful Spanish kindergarten teacher pronouncing ONLY the pure Spanish vowel '${vowel}' (as in '${cue}'), held smoothly and clearly for a young child learning to read. Say nothing else.`;
 
@@ -19,9 +25,11 @@ const wordStyle = (word: string) =>
   `Warm, cheerful Spanish kindergarten teacher pronouncing the Spanish word '${word}' clearly and warmly for a 5-year-old learning to read. Say ONLY the word.`;
 
 export const TTS_CATALOG: Record<string, TtsEntry> = {
-  // 7 Core Phonemes
+  // 9 Core Phonemes
   letter_S: { text: 'ssssss', style: LETTER_STYLE_S },
   letter_L: { text: 'llllll', style: LETTER_STYLE_L },
+  letter_M: { text: 'mmmmmm', style: LETTER_STYLE_M },
+  letter_P: { text: 'p... p...', style: LETTER_STYLE_P },
   letter_A: { text: 'Aaaa', style: vowelStyle('a', 'avión') },
   letter_E: { text: 'Eeee', style: vowelStyle('e', 'estrella') },
   letter_I: { text: 'Iiii', style: vowelStyle('i', 'isla') },
@@ -56,6 +64,34 @@ export const TTS_CATALOG: Record<string, TtsEntry> = {
   syl_OL: { text: 'ol', style: syllableStyle('ol', 'ola') },
   syl_UL: { text: 'ul', style: syllableStyle('ul', 'último') },
 
+  // Directas con M
+  syl_MA: { text: 'ma', style: syllableStyle('ma', 'mamá') },
+  syl_ME: { text: 'me', style: syllableStyle('me', 'mesa') },
+  syl_MI: { text: 'mi', style: syllableStyle('mi', 'mimo') },
+  syl_MO: { text: 'mo', style: syllableStyle('mo', 'mola') },
+  syl_MU: { text: 'mu', style: syllableStyle('mu', 'mula') },
+
+  // Inversas con M
+  syl_AM: { text: 'am', style: syllableStyle('am', 'amo') },
+  syl_EM: { text: 'em', style: syllableStyle('em', 'Ema') },
+  syl_IM: { text: 'im', style: syllableStyle('im', 'lima') },
+  syl_OM: { text: 'om', style: syllableStyle('om', 'loma') },
+  syl_UM: { text: 'um', style: syllableStyle('um', 'puma') },
+
+  // Directas con P
+  syl_PA: { text: 'pa', style: syllableStyle('pa', 'papá') },
+  syl_PE: { text: 'pe', style: syllableStyle('pe', 'pelo') },
+  syl_PI: { text: 'pi', style: syllableStyle('pi', 'pipa') },
+  syl_PO: { text: 'po', style: syllableStyle('po', 'polo') },
+  syl_PU: { text: 'pu', style: syllableStyle('pu', 'puma') },
+
+  // Inversas con P
+  syl_AP: { text: 'ap', style: syllableStyle('ap', 'mapa') },
+  syl_EP: { text: 'ep', style: syllableStyle('ep', 'Pepa') },
+  syl_IP: { text: 'ip', style: syllableStyle('ip', 'pipa') },
+  syl_OP: { text: 'op', style: syllableStyle('op', 'sopa') },
+  syl_UP: { text: 'up', style: syllableStyle('up', 'upa') },
+
   // Decodable & example words
   word_sol: { text: 'sol', style: wordStyle('sol') },
   word_sal: { text: 'sal', style: wordStyle('sal') },
@@ -78,6 +114,34 @@ export const TTS_CATALOG: Record<string, TtsEntry> = {
   word_elefante: { text: 'elefante', style: wordStyle('elefante') },
   word_ilusion: { text: 'ilusión', style: wordStyle('ilusión') },
   word_ultimo: { text: 'último', style: wordStyle('último') },
+  word_mama: { text: 'mamá', style: wordStyle('mamá') },
+  word_mimo: { text: 'mimo', style: wordStyle('mimo') },
+  word_mima: { text: 'mima', style: wordStyle('mima') },
+  word_amo: { text: 'amo', style: wordStyle('amo') },
+  word_ema: { text: 'Ema', style: wordStyle('Ema') },
+  word_papa: { text: 'papá', style: wordStyle('papá') },
+  word_pie: { text: 'pie', style: wordStyle('pie') },
+  word_pipa: { text: 'pipa', style: wordStyle('pipa') },
+  word_pua: { text: 'púa', style: wordStyle('púa') },
+  word_pepa: { text: 'Pepa', style: wordStyle('Pepa') },
+  word_upa: { text: 'upa', style: wordStyle('upa') },
+  word_mapa: { text: 'mapa', style: wordStyle('mapa') },
+  word_puma: { text: 'puma', style: wordStyle('puma') },
+  word_mesa: { text: 'mesa', style: wordStyle('mesa') },
+  word_masa: { text: 'masa', style: wordStyle('masa') },
+  word_lima: { text: 'lima', style: wordStyle('lima') },
+  word_mula: { text: 'mula', style: wordStyle('mula') },
+  word_loma: { text: 'loma', style: wordStyle('loma') },
+  word_lema: { text: 'lema', style: wordStyle('lema') },
+  word_mola: { text: 'mola', style: wordStyle('mola') },
+  word_sopa: { text: 'sopa', style: wordStyle('sopa') },
+  word_sapo: { text: 'sapo', style: wordStyle('sapo') },
+  word_piso: { text: 'piso', style: wordStyle('piso') },
+  word_pala: { text: 'pala', style: wordStyle('pala') },
+  word_pelo: { text: 'pelo', style: wordStyle('pelo') },
+  word_lupa: { text: 'lupa', style: wordStyle('lupa') },
+  word_palo: { text: 'palo', style: wordStyle('palo') },
+  word_polo: { text: 'polo', style: wordStyle('polo') },
 
   // Spoken voice prompts for young non-readers
   guide_welcome: {

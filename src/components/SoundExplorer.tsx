@@ -8,8 +8,10 @@ import {
   Map,
 } from 'lucide-react';
 import {
-  CONSONANT_IDS,
+  ConsonantId,
   formatCase,
+  getSyllablesForConsonants,
+  isConsonant,
   LETTERS,
   LetterId,
   STORYBOOK_IMAGES,
@@ -26,6 +28,7 @@ import {
 
 interface SoundExplorerProps {
   lowercase: boolean;
+  enabledConsonants: ConsonantId[];
   discoveredSyllables: string[];
   onDiscoverSyllable: (syllableId: string) => void;
   onOpenMap: () => void;
@@ -33,6 +36,7 @@ interface SoundExplorerProps {
 
 export function SoundExplorer({
   lowercase,
+  enabledConsonants,
   discoveredSyllables,
   onDiscoverSyllable,
   onOpenMap,
@@ -46,6 +50,22 @@ export function SoundExplorer({
   const [hintMessage, setHintMessage] = useState<string>(
     'Toca una letra para escucharla y luego otra para juntarlas.',
   );
+
+  const activeSyllables = getSyllablesForConsonants(enabledConsonants);
+  const activeSyllableSet = new Set(activeSyllables.map((s) => s.id));
+  const activeDiscoveredCount = discoveredSyllables.filter((id) => activeSyllableSet.has(id)).length;
+  const sampleConsonant: ConsonantId = enabledConsonants[0] ?? 'S';
+
+  useEffect(() => {
+    const firstDisabled = firstLetter && isConsonant(firstLetter) && !enabledConsonants.includes(firstLetter);
+    const secondDisabled = secondLetter && isConsonant(secondLetter) && !enabledConsonants.includes(secondLetter);
+    if (firstDisabled || secondDisabled) {
+      setFirstLetter(null);
+      setSecondLetter(null);
+      setBlendStep(0);
+      setJustDiscovered(null);
+    }
+  }, [enabledConsonants, firstLetter, secondLetter]);
 
   const combinedId = firstLetter && secondLetter ? `${firstLetter}${secondLetter}` : null;
   const syllableDef = combinedId ? SYLLABLE_BY_ID[combinedId] : null;
@@ -74,8 +94,9 @@ export function SoundExplorer({
             `${letterDef.phonemeLabel} · Ahora toca una vocal (A, E, I, O, U).`,
           );
         } else {
+          const consonantList = enabledConsonants.join(', ');
           setHintMessage(
-            `${letterDef.phonemeLabel} · Ahora toca S o L para escuchar ${formatCase(`${letterId}S`, lowercase)} o ${formatCase(`${letterId}L`, lowercase)}.`,
+            `${letterDef.phonemeLabel} · Ahora toca ${consonantList} para escuchar ${formatCase(`${letterId}${sampleConsonant}`, lowercase)}.`,
           );
         }
         return;
@@ -111,7 +132,7 @@ export function SoundExplorer({
         setHintMessage(`¡${formatCase(newId, lowercase)}!`);
       }
     },
-    [discoveredSyllables, firstLetter, lowercase, onDiscoverSyllable, secondLetter, triggerSpeakPulse],
+    [discoveredSyllables, enabledConsonants, firstLetter, lowercase, onDiscoverSyllable, sampleConsonant, secondLetter, triggerSpeakPulse],
   );
 
   const handleRepeat = useCallback(() => {
@@ -175,10 +196,11 @@ export function SoundExplorer({
   }, []);
 
   useEffect(() => {
+    const allowedKeys = new Set<string>([...enabledConsonants, ...VOWEL_IDS]);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const key = e.key.toUpperCase();
-      if (key === 'S' || key === 'L' || key === 'A' || key === 'E' || key === 'I' || key === 'O' || key === 'U') {
+      if (allowedKeys.has(key)) {
         e.preventDefault();
         handleLetterPress(key as LetterId);
       } else if (e.key === 'Escape' || e.key === 'Backspace') {
@@ -190,7 +212,7 @@ export function SoundExplorer({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleClear, handleLetterPress, handleRepeat]);
+  }, [enabledConsonants, handleClear, handleLetterPress, handleRepeat]);
 
   const activeLetterDef = firstLetter && !secondLetter ? LETTERS[firstLetter] : null;
   const stageColor = syllableDef
@@ -233,8 +255,10 @@ export function SoundExplorer({
                 </div>
                 <div className="flex flex-col items-start gap-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border-2 border-blue-200 flex items-center justify-center font-letter text-2xl font-bold text-blue-600">
-                      {formatCase('S', lowercase)}
+                    <span
+                      className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border-2 flex items-center justify-center font-letter text-2xl font-bold ${LETTERS[sampleConsonant].borderClass} ${LETTERS[sampleConsonant].textClass}`}
+                    >
+                      {formatCase(sampleConsonant, lowercase)}
                     </span>
                     <span className="font-letter text-xl text-slate-400">+</span>
                     <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border-2 border-rose-200 flex items-center justify-center font-letter text-2xl font-bold text-rose-600">
@@ -242,7 +266,7 @@ export function SoundExplorer({
                     </span>
                     <span className="font-letter text-xl text-slate-400">=</span>
                     <span className="px-3 h-11 sm:h-12 rounded-xl bg-blue-600 flex items-center justify-center font-letter text-2xl font-bold text-white">
-                      {formatCase('SA', lowercase)}
+                      {formatCase(`${sampleConsonant}A`, lowercase)}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-800">
@@ -265,7 +289,7 @@ export function SoundExplorer({
                   className={`w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl bg-white border-2 border-slate-200/80 flex items-center justify-center overflow-hidden p-1.5 cursor-pointer ${
                     firstLetter === 'S'
                       ? 'animate-snake-wiggle'
-                      : firstLetter === 'L'
+                      : firstLetter === 'L' || firstLetter === 'M'
                         ? 'animate-moon-float'
                         : 'animate-letter-pop'
                   }`}
@@ -458,7 +482,7 @@ export function SoundExplorer({
             <div className="flex items-center justify-between gap-4 px-1">
               <div className="text-sm text-slate-600">
                 <span className="font-semibold text-slate-900 tabular-nums">
-                  {discoveredSyllables.length} / 20
+                  {activeDiscoveredCount} / {activeSyllables.length}
                 </span>{' '}
                 sílabas descubiertas
               </div>
@@ -474,7 +498,9 @@ export function SoundExplorer({
             <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
               <div
                 className="h-full rounded-full bg-blue-600 transition-all duration-300"
-                style={{ width: `${Math.min(100, (discoveredSyllables.length / 20) * 100)}%` }}
+                style={{
+                  width: `${activeSyllables.length > 0 ? Math.min(100, (activeDiscoveredCount / activeSyllables.length) * 100) : 0}%`,
+                }}
               />
             </div>
           </div>
@@ -483,32 +509,51 @@ export function SoundExplorer({
 
       {/* HUGE SQUISHY MONTESSORI LETTER BLOCKS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6 items-stretch">
-        {/* Consonants: S & L */}
+        {/* Enabled Consonants */}
         <section
-          aria-label="Letras S y L"
+          aria-label={`Consonantes ${enabledConsonants.join(', ')}`}
           className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-200/80 p-3.5 sm:p-5 flex flex-col justify-between"
         >
           <div className="hidden sm:flex items-baseline justify-between gap-3 mb-3">
-            <h2 className="text-lg font-semibold text-slate-900">Letras S y L</h2>
-            <span className="text-xs text-slate-500">Sonidos largos</span>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Letras {enabledConsonants.join(', ')}
+            </h2>
+            <span className="text-xs text-slate-500">Consonantes</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 flex-1">
-            {CONSONANT_IDS.map((id) => {
+          <div
+            className={`grid gap-2.5 sm:gap-3.5 flex-1 ${
+              enabledConsonants.length === 1
+                ? 'grid-cols-1 max-w-xs mx-auto w-full'
+                : enabledConsonants.length === 3
+                  ? 'grid-cols-3'
+                  : 'grid-cols-2'
+            }`}
+          >
+            {enabledConsonants.map((id) => {
               const def = LETTERS[id];
               const isSelected = firstLetter === id || secondLetter === id;
+              const compactFour = enabledConsonants.length >= 3;
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => handleLetterPress(id)}
-                  className={`group relative rounded-3xl border-2 border-b-[6px] py-3 px-3 sm:p-4 flex sm:flex-col items-center justify-center sm:justify-between gap-3 sm:gap-2 transition-all duration-150 active:translate-y-1 active:border-b-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 ${
+                  className={`group relative rounded-3xl border-2 border-b-[6px] ${
+                    compactFour ? 'py-2.5 px-2.5 sm:p-3' : 'py-3 px-3 sm:p-4'
+                  } flex ${
+                    enabledConsonants.length === 3 ? 'flex-col' : 'sm:flex-col'
+                  } items-center justify-center sm:justify-between gap-2.5 sm:gap-1.5 transition-all duration-150 active:translate-y-1 active:border-b-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 ${
                     def.bgClass
                   } ${def.borderClass} ${def.lipClass} ${def.ringClass} ${
                     isSelected ? 'ring-4 ' + def.ringClass : ''
                   }`}
                 >
-                  <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-white/95 border border-slate-100 p-1 flex items-center justify-center overflow-hidden shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <div
+                    className={`${
+                      compactFour ? 'w-11 h-11 sm:w-14 sm:h-14' : 'w-14 h-14 sm:w-20 sm:h-20'
+                    } rounded-2xl bg-white/95 border border-slate-100 p-1 flex items-center justify-center overflow-hidden shrink-0 transition-transform duration-200 group-hover:scale-105`}
+                  >
                     {def.imagePath ? (
                       <StorybookImage
                         src={def.imagePath}
@@ -517,17 +562,22 @@ export function SoundExplorer({
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <VowelArt letter={id} className="w-12 h-12" />
+                      <VowelArt
+                        letter={id}
+                        className={compactFour ? 'w-10 h-10 sm:w-12 sm:h-12' : 'w-12 h-12 sm:w-16 sm:h-16'}
+                      />
                     )}
                   </div>
 
                   <div className="flex flex-col items-center">
                     <span
-                      className={`font-letter text-5xl sm:text-6xl font-bold leading-none ${def.textClass}`}
+                      className={`font-letter ${
+                        compactFour ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+                      } font-bold leading-none ${def.textClass}`}
                     >
                       {formatCase(def.upper, lowercase)}
                     </span>
-                    <span className="text-xs font-semibold text-slate-500 mt-0.5">
+                    <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
                       {def.phonemeLabel}
                     </span>
                   </div>

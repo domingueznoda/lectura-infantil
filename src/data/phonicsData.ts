@@ -1,6 +1,6 @@
-export type LetterId = 'S' | 'L' | 'A' | 'E' | 'I' | 'O' | 'U';
-export type ConsonantId = 'S' | 'L';
+export type ConsonantId = 'S' | 'L' | 'M' | 'P';
 export type VowelId = 'A' | 'E' | 'I' | 'O' | 'U';
+export type LetterId = ConsonantId | VowelId;
 
 export interface LetterDef {
   id: LetterId;
@@ -53,7 +53,27 @@ export interface SyllableDef {
     | 'seal'
     | 'plus'
     | 'spark'
-    | 'stone';
+    | 'stone'
+    | 'mom'
+    | 'dad'
+    | 'map'
+    | 'puma'
+    | 'table'
+    | 'soup'
+    | 'frog'
+    | 'shovel'
+    | 'hair'
+    | 'magnifier'
+    | 'lime'
+    | 'mule'
+    | 'hill'
+    | 'foot'
+    | 'pipe'
+    | 'popsicle'
+    | 'floor'
+    | 'dough'
+    | 'stick'
+    | 'heart';
 }
 
 export interface DecodableWord {
@@ -115,6 +135,42 @@ export const LETTERS: Record<LetterId, LetterDef> = {
     lipClass: 'border-b-emerald-300',
     animationKind: 'moon',
     imagePath: STORYBOOK_IMAGES.moon,
+  },
+  M: {
+    id: 'M',
+    upper: 'M',
+    lower: 'm',
+    kind: 'consonante',
+    phonemeLabel: 'mmmmmm',
+    sustainedText: 'mmmmmmmmmm',
+    cueWord: 'Mariposa',
+    cueHint: 'Cierra los labios suavemente y suena: mmmmmm',
+    accentHex: '#9333EA',
+    bgClass: 'bg-purple-50/70 hover:bg-purple-50',
+    activeBgClass: 'bg-purple-600 text-white',
+    textClass: 'text-purple-700',
+    borderClass: 'border-purple-200',
+    ringClass: 'ring-purple-500/35',
+    lipClass: 'border-b-purple-300',
+    animationKind: 'moon',
+  },
+  P: {
+    id: 'P',
+    upper: 'P',
+    lower: 'p',
+    kind: 'consonante',
+    phonemeLabel: 'p · p',
+    sustainedText: 'p... p...',
+    cueWord: 'Pato',
+    cueHint: 'Junta los labios y suelta un soplidito corto: p · p',
+    accentHex: '#EA580C',
+    bgClass: 'bg-orange-50/75 hover:bg-orange-50',
+    activeBgClass: 'bg-orange-600 text-white',
+    textClass: 'text-orange-700',
+    borderClass: 'border-orange-200',
+    ringClass: 'ring-orange-500/35',
+    lipClass: 'border-b-orange-300',
+    animationKind: 'bounce',
   },
   A: {
     id: 'A',
@@ -208,9 +264,14 @@ export const LETTERS: Record<LetterId, LetterDef> = {
   },
 };
 
-export const CONSONANT_IDS: ConsonantId[] = ['S', 'L'];
+export const CONSONANT_IDS: ConsonantId[] = ['S', 'L', 'M', 'P'];
+export const DEFAULT_ENABLED_CONSONANTS: ConsonantId[] = ['S', 'L', 'M', 'P'];
 export const VOWEL_IDS: VowelId[] = ['A', 'E', 'I', 'O', 'U'];
-export const ALL_LETTER_IDS: LetterId[] = ['S', 'L', 'A', 'E', 'I', 'O', 'U'];
+export const ALL_LETTER_IDS: LetterId[] = ['S', 'L', 'M', 'P', 'A', 'E', 'I', 'O', 'U'];
+
+export function isConsonant(id: LetterId): id is ConsonantId {
+  return id === 'S' || id === 'L' || id === 'M' || id === 'P';
+}
 
 export const SYLLABLES: SyllableDef[] = [
   // Directas con S
@@ -480,6 +541,274 @@ export const SYLLABLES: SyllableDef[] = [
     guideLabel: 'u + lllll → ul',
     iconKey: 'grapes',
   },
+
+  // Directas con M
+  {
+    id: 'MA',
+    first: 'M',
+    second: 'A',
+    text: 'MA',
+    type: 'directa',
+    speechText: 'ma',
+    exampleWord: 'mamá',
+    exampleSplit: ['ma', 'má'],
+    highlightPart: 'start',
+    guideLabel: 'mmmmm + a → ma',
+    iconKey: 'mom',
+  },
+  {
+    id: 'ME',
+    first: 'M',
+    second: 'E',
+    text: 'ME',
+    type: 'directa',
+    speechText: 'me',
+    exampleWord: 'mesa',
+    exampleSplit: ['me', 'sa'],
+    highlightPart: 'start',
+    guideLabel: 'mmmmm + e → me',
+    iconKey: 'table',
+  },
+  {
+    id: 'MI',
+    first: 'M',
+    second: 'I',
+    text: 'MI',
+    type: 'directa',
+    speechText: 'mi',
+    exampleWord: 'mimo',
+    exampleSplit: ['mi', 'mo'],
+    highlightPart: 'start',
+    guideLabel: 'mmmmm + i → mi',
+    iconKey: 'heart',
+  },
+  {
+    id: 'MO',
+    first: 'M',
+    second: 'O',
+    text: 'MO',
+    type: 'directa',
+    speechText: 'mo',
+    exampleWord: 'mola',
+    exampleSplit: ['mo', 'la'],
+    highlightPart: 'start',
+    guideLabel: 'mmmmm + o → mo',
+    iconKey: 'spark',
+  },
+  {
+    id: 'MU',
+    first: 'M',
+    second: 'U',
+    text: 'MU',
+    type: 'directa',
+    speechText: 'mu',
+    exampleWord: 'mula',
+    exampleSplit: ['mu', 'la'],
+    highlightPart: 'start',
+    guideLabel: 'mmmmm + u → mu',
+    iconKey: 'mule',
+  },
+
+  // Inversas con M
+  {
+    id: 'AM',
+    first: 'A',
+    second: 'M',
+    text: 'AM',
+    type: 'inversa',
+    speechText: 'am',
+    exampleWord: 'amo',
+    exampleSplit: ['am', 'o'],
+    highlightPart: 'start',
+    guideLabel: 'a + mmmmm → am',
+    iconKey: 'heart',
+  },
+  {
+    id: 'EM',
+    first: 'E',
+    second: 'M',
+    text: 'EM',
+    type: 'inversa',
+    speechText: 'em',
+    exampleWord: 'Ema',
+    exampleSplit: ['em', 'a'],
+    highlightPart: 'start',
+    guideLabel: 'e + mmmmm → em',
+    iconKey: 'mom',
+  },
+  {
+    id: 'IM',
+    first: 'I',
+    second: 'M',
+    text: 'IM',
+    type: 'inversa',
+    speechText: 'im',
+    exampleWord: 'lima',
+    exampleSplit: ['l', 'ima'],
+    highlightPart: 'end',
+    guideLabel: 'i + mmmmm → im',
+    iconKey: 'lime',
+  },
+  {
+    id: 'OM',
+    first: 'O',
+    second: 'M',
+    text: 'OM',
+    type: 'inversa',
+    speechText: 'om',
+    exampleWord: 'loma',
+    exampleSplit: ['l', 'oma'],
+    highlightPart: 'end',
+    guideLabel: 'o + mmmmm → om',
+    iconKey: 'hill',
+  },
+  {
+    id: 'UM',
+    first: 'U',
+    second: 'M',
+    text: 'UM',
+    type: 'inversa',
+    speechText: 'um',
+    exampleWord: 'puma',
+    exampleSplit: ['p', 'uma'],
+    highlightPart: 'end',
+    guideLabel: 'u + mmmmm → um',
+    iconKey: 'puma',
+  },
+
+  // Directas con P
+  {
+    id: 'PA',
+    first: 'P',
+    second: 'A',
+    text: 'PA',
+    type: 'directa',
+    speechText: 'pa',
+    exampleWord: 'papá',
+    exampleSplit: ['pa', 'pá'],
+    highlightPart: 'start',
+    guideLabel: 'p + a → pa',
+    iconKey: 'dad',
+  },
+  {
+    id: 'PE',
+    first: 'P',
+    second: 'E',
+    text: 'PE',
+    type: 'directa',
+    speechText: 'pe',
+    exampleWord: 'pelo',
+    exampleSplit: ['pe', 'lo'],
+    highlightPart: 'start',
+    guideLabel: 'p + e → pe',
+    iconKey: 'hair',
+  },
+  {
+    id: 'PI',
+    first: 'P',
+    second: 'I',
+    text: 'PI',
+    type: 'directa',
+    speechText: 'pi',
+    exampleWord: 'pipa',
+    exampleSplit: ['pi', 'pa'],
+    highlightPart: 'start',
+    guideLabel: 'p + i → pi',
+    iconKey: 'pipe',
+  },
+  {
+    id: 'PO',
+    first: 'P',
+    second: 'O',
+    text: 'PO',
+    type: 'directa',
+    speechText: 'po',
+    exampleWord: 'polo',
+    exampleSplit: ['po', 'lo'],
+    highlightPart: 'start',
+    guideLabel: 'p + o → po',
+    iconKey: 'popsicle',
+  },
+  {
+    id: 'PU',
+    first: 'P',
+    second: 'U',
+    text: 'PU',
+    type: 'directa',
+    speechText: 'pu',
+    exampleWord: 'puma',
+    exampleSplit: ['pu', 'ma'],
+    highlightPart: 'start',
+    guideLabel: 'p + u → pu',
+    iconKey: 'puma',
+  },
+
+  // Inversas con P
+  {
+    id: 'AP',
+    first: 'A',
+    second: 'P',
+    text: 'AP',
+    type: 'inversa',
+    speechText: 'ap',
+    exampleWord: 'mapa',
+    exampleSplit: ['m', 'apa'],
+    highlightPart: 'end',
+    guideLabel: 'a + p → ap',
+    iconKey: 'map',
+  },
+  {
+    id: 'EP',
+    first: 'E',
+    second: 'P',
+    text: 'EP',
+    type: 'inversa',
+    speechText: 'ep',
+    exampleWord: 'Pepa',
+    exampleSplit: ['p', 'epa'],
+    highlightPart: 'end',
+    guideLabel: 'e + p → ep',
+    iconKey: 'mom',
+  },
+  {
+    id: 'IP',
+    first: 'I',
+    second: 'P',
+    text: 'IP',
+    type: 'inversa',
+    speechText: 'ip',
+    exampleWord: 'pipa',
+    exampleSplit: ['p', 'ipa'],
+    highlightPart: 'end',
+    guideLabel: 'i + p → ip',
+    iconKey: 'pipe',
+  },
+  {
+    id: 'OP',
+    first: 'O',
+    second: 'P',
+    text: 'OP',
+    type: 'inversa',
+    speechText: 'op',
+    exampleWord: 'sopa',
+    exampleSplit: ['s', 'opa'],
+    highlightPart: 'end',
+    guideLabel: 'o + p → op',
+    iconKey: 'soup',
+  },
+  {
+    id: 'UP',
+    first: 'U',
+    second: 'P',
+    text: 'UP',
+    type: 'inversa',
+    speechText: 'up',
+    exampleWord: 'upa',
+    exampleSplit: ['up', 'a'],
+    highlightPart: 'start',
+    guideLabel: 'u + p → up',
+    iconKey: 'spark',
+  },
 ];
 
 export const SYLLABLE_BY_ID: Record<string, SyllableDef> = Object.fromEntries(
@@ -567,7 +896,237 @@ export const DECODABLE_WORDS: DecodableWord[] = [
     scene: 'meadow',
     iconKey: 'house',
   },
+  {
+    id: 'MAMA',
+    word: 'MAMÁ',
+    letters: ['M', 'A', 'M', 'A'],
+    syllables: ['MA', 'MA'],
+    clue: 'Te da abrazos y besos',
+    speechText: 'mamá',
+    scene: 'meadow',
+    iconKey: 'mom',
+  },
+  {
+    id: 'PAPA',
+    word: 'PAPÁ',
+    letters: ['P', 'A', 'P', 'A'],
+    syllables: ['PA', 'PA'],
+    clue: 'Juega contigo y te cuida',
+    speechText: 'papá',
+    scene: 'meadow',
+    iconKey: 'dad',
+  },
+  {
+    id: 'MAPA',
+    word: 'MAPA',
+    letters: ['M', 'A', 'P', 'A'],
+    syllables: ['MA', 'PA'],
+    clue: 'Guía para encontrar tesoros',
+    speechText: 'mapa',
+    scene: 'coast',
+    iconKey: 'map',
+  },
+  {
+    id: 'PUMA',
+    word: 'PUMA',
+    letters: ['P', 'U', 'M', 'A'],
+    syllables: ['PU', 'MA'],
+    clue: 'Gato grande que corre muy rápido',
+    speechText: 'puma',
+    scene: 'meadow',
+    iconKey: 'puma',
+  },
+  {
+    id: 'MESA',
+    word: 'MESA',
+    letters: ['M', 'E', 'S', 'A'],
+    syllables: ['ME', 'SA'],
+    clue: 'Donde comemos y dibujamos',
+    speechText: 'mesa',
+    scene: 'meadow',
+    iconKey: 'table',
+  },
+  {
+    id: 'SUMA',
+    word: 'SUMA',
+    letters: ['S', 'U', 'M', 'A'],
+    syllables: ['SU', 'MA'],
+    clue: 'Juntar dos números',
+    speechText: 'suma',
+    scene: 'meadow',
+    iconKey: 'plus',
+  },
+  {
+    id: 'MASA',
+    word: 'MASA',
+    letters: ['M', 'A', 'S', 'A'],
+    syllables: ['MA', 'SA'],
+    clue: 'Para hacer pan y galletas',
+    speechText: 'masa',
+    scene: 'meadow',
+    iconKey: 'dough',
+  },
+  {
+    id: 'MIMO',
+    word: 'MIMO',
+    letters: ['M', 'I', 'M', 'O'],
+    syllables: ['MI', 'MO'],
+    clue: 'Un cariño muy suave',
+    speechText: 'mimo',
+    scene: 'meadow',
+    iconKey: 'heart',
+  },
+  {
+    id: 'AMO',
+    word: 'AMO',
+    letters: ['A', 'M', 'O'],
+    syllables: ['A', 'MO'],
+    clue: 'Querer mucho con el corazón',
+    speechText: 'amo',
+    scene: 'meadow',
+    iconKey: 'heart',
+  },
+  {
+    id: 'PIE',
+    word: 'PIE',
+    letters: ['P', 'I', 'E'],
+    syllables: ['PI', 'E'],
+    clue: 'Con él caminas y saltas',
+    speechText: 'pie',
+    scene: 'coast',
+    iconKey: 'foot',
+  },
+  {
+    id: 'PIPA',
+    word: 'PIPA',
+    letters: ['P', 'I', 'P', 'A'],
+    syllables: ['PI', 'PA'],
+    clue: 'Hace pompas de jabón',
+    speechText: 'pipa',
+    scene: 'coast',
+    iconKey: 'pipe',
+  },
+  {
+    id: 'SOPA',
+    word: 'SOPA',
+    letters: ['S', 'O', 'P', 'A'],
+    syllables: ['SO', 'PA'],
+    clue: 'Calentita en un tazón con cuchara',
+    speechText: 'sopa',
+    scene: 'meadow',
+    iconKey: 'soup',
+  },
+  {
+    id: 'SAPO',
+    word: 'SAPO',
+    letters: ['S', 'A', 'P', 'O'],
+    syllables: ['SA', 'PO'],
+    clue: 'Salta cerca del agua',
+    speechText: 'sapo',
+    scene: 'coast',
+    iconKey: 'frog',
+  },
+  {
+    id: 'PISO',
+    word: 'PISO',
+    letters: ['P', 'I', 'S', 'O'],
+    syllables: ['PI', 'SO'],
+    clue: 'El suelo sobre el que pisamos',
+    speechText: 'piso',
+    scene: 'meadow',
+    iconKey: 'floor',
+  },
+  {
+    id: 'PALA',
+    word: 'PALA',
+    letters: ['P', 'A', 'L', 'A'],
+    syllables: ['PA', 'LA'],
+    clue: 'Para jugar con la arena',
+    speechText: 'pala',
+    scene: 'coast',
+    iconKey: 'shovel',
+  },
+  {
+    id: 'PELO',
+    word: 'PELO',
+    letters: ['P', 'E', 'L', 'O'],
+    syllables: ['PE', 'LO'],
+    clue: 'Crece encima de la cabeza',
+    speechText: 'pelo',
+    scene: 'meadow',
+    iconKey: 'hair',
+  },
+  {
+    id: 'LUPA',
+    word: 'LUPA',
+    letters: ['L', 'U', 'P', 'A'],
+    syllables: ['LU', 'PA'],
+    clue: 'Hace grandes las cosas pequeñas',
+    speechText: 'lupa',
+    scene: 'meadow',
+    iconKey: 'magnifier',
+  },
+  {
+    id: 'PALO',
+    word: 'PALO',
+    letters: ['P', 'A', 'L', 'O'],
+    syllables: ['PA', 'LO'],
+    clue: 'Ramita de un árbol',
+    speechText: 'palo',
+    scene: 'meadow',
+    iconKey: 'stick',
+  },
+  {
+    id: 'POLO',
+    word: 'POLO',
+    letters: ['P', 'O', 'L', 'O'],
+    syllables: ['PO', 'LO'],
+    clue: 'Helado fresquito de colores',
+    speechText: 'polo',
+    scene: 'coast',
+    iconKey: 'popsicle',
+  },
+  {
+    id: 'LIMA',
+    word: 'LIMA',
+    letters: ['L', 'I', 'M', 'A'],
+    syllables: ['LI', 'MA'],
+    clue: 'Fruta verde y fresquita',
+    speechText: 'lima',
+    scene: 'meadow',
+    iconKey: 'lime',
+  },
+  {
+    id: 'MULA',
+    word: 'MULA',
+    letters: ['M', 'U', 'L', 'A'],
+    syllables: ['MU', 'LA'],
+    clue: 'Animal fuerte de orejas largas',
+    speechText: 'mula',
+    scene: 'meadow',
+    iconKey: 'mule',
+  },
+  {
+    id: 'LOMA',
+    word: 'LOMA',
+    letters: ['L', 'O', 'M', 'A'],
+    syllables: ['LO', 'MA'],
+    clue: 'Montañita verde y redonda',
+    speechText: 'loma',
+    scene: 'meadow',
+    iconKey: 'hill',
+  },
 ];
+
+export function getSyllablesForConsonants(enabled: ConsonantId[]): SyllableDef[] {
+  const allowed = new Set<LetterId>(enabled);
+  return SYLLABLES.filter((s) => allowed.has(s.first) || allowed.has(s.second));
+}
+
+export function getWordsForConsonants(enabled: ConsonantId[]): DecodableWord[] {
+  const allowed = new Set<LetterId>([...enabled, ...VOWEL_IDS]);
+  return DECODABLE_WORDS.filter((w) => w.letters.every((l) => allowed.has(l)));
+}
 
 export function formatCase(text: string, lowercase: boolean): string {
   return lowercase ? text.toLowerCase() : text.toUpperCase();

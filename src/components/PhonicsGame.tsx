@@ -10,14 +10,14 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  CONSONANT_IDS,
-  DECODABLE_WORDS,
+  ConsonantId,
   DecodableWord,
   formatCase,
+  getSyllablesForConsonants,
+  getWordsForConsonants,
   LETTERS,
   LetterId,
   STORYBOOK_IMAGES,
-  SYLLABLES,
   SyllableDef,
   VOWEL_IDS,
 } from '../data/phonicsData';
@@ -40,6 +40,7 @@ interface RoundQuestion {
 
 interface PhonicsGameProps {
   lowercase: boolean;
+  enabledConsonants: ConsonantId[];
   totalStars: number;
   onEarnStar: (count?: number) => void;
   onDiscoverSyllable: (syllableId: string) => void;
@@ -56,10 +57,15 @@ function pickShuffled<T>(items: T[], count: number): T[] {
   return copy.slice(0, count);
 }
 
-function buildRound(level: GameLevel): RoundQuestion[] {
+function buildRound(level: GameLevel, enabledConsonants: ConsonantId[]): RoundQuestion[] {
   if (level === 'letters') {
-    const vowels = pickShuffled<LetterId>(['A', 'E', 'I', 'O', 'U'], 4);
-    const chosen = pickShuffled<LetterId>(['S', 'L', ...vowels], QUESTIONS_PER_ROUND);
+    const consonants = pickShuffled<LetterId>(
+      enabledConsonants,
+      Math.min(enabledConsonants.length, 3),
+    );
+    const vowelSlots = Math.max(2, QUESTIONS_PER_ROUND - consonants.length);
+    const vowels = pickShuffled<LetterId>(VOWEL_IDS, vowelSlots);
+    const chosen = pickShuffled<LetterId>([...consonants, ...vowels], QUESTIONS_PER_ROUND);
     return chosen.map((l) => ({
       kind: 'letters',
       targetLetters: [l],
@@ -70,12 +76,13 @@ function buildRound(level: GameLevel): RoundQuestion[] {
   }
 
   if (level === 'syllables') {
+    const activeSyllables = getSyllablesForConsonants(enabledConsonants);
     const direct = pickShuffled(
-      SYLLABLES.filter((s) => s.type === 'directa'),
+      activeSyllables.filter((s) => s.type === 'directa'),
       3,
     );
     const inverse = pickShuffled(
-      SYLLABLES.filter((s) => s.type === 'inversa'),
+      activeSyllables.filter((s) => s.type === 'inversa'),
       3,
     );
     const chosen = pickShuffled([...direct, ...inverse], QUESTIONS_PER_ROUND);
@@ -89,7 +96,8 @@ function buildRound(level: GameLevel): RoundQuestion[] {
     }));
   }
 
-  const chosen = pickShuffled(DECODABLE_WORDS, QUESTIONS_PER_ROUND);
+  const activeWords = getWordsForConsonants(enabledConsonants);
+  const chosen = pickShuffled(activeWords, Math.min(QUESTIONS_PER_ROUND, activeWords.length));
   return chosen.map((w) => ({
     kind: 'words',
     targetLetters: w.letters,
@@ -102,6 +110,7 @@ function buildRound(level: GameLevel): RoundQuestion[] {
 
 export function PhonicsGame({
   lowercase,
+  enabledConsonants,
   totalStars,
   onEarnStar,
   onDiscoverSyllable,
@@ -116,6 +125,18 @@ export function PhonicsGame({
   const [roundStars, setRoundStars] = useState(0);
 
   const currentQuestion = questions[currentIdx] ?? null;
+  const firstConsonant: ConsonantId = enabledConsonants[0] ?? 'S';
+  const secondConsonant: ConsonantId = enabledConsonants[1] ?? firstConsonant;
+  const activeWords = getWordsForConsonants(enabledConsonants);
+
+  // If parent toggles consonants while a game is in progress, return cleanly to MENU
+  useEffect(() => {
+    if (screen === 'PLAYING') {
+      phonicsAudio.stopAll();
+      setScreen('MENU');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabledConsonants.join(',')]);
 
   const speakTargetOnly = useCallback((q: RoundQuestion) => {
     if (q.kind === 'letters') {
@@ -133,7 +154,8 @@ export function PhonicsGame({
 
   const startLevel = useCallback(
     (chosenLevel: GameLevel) => {
-      const nextQuestions = buildRound(chosenLevel);
+      const nextQuestions = buildRound(chosenLevel, enabledConsonants);
+      if (nextQuestions.length === 0) return;
       setLevel(chosenLevel);
       setQuestions(nextQuestions);
       setCurrentIdx(0);
@@ -149,7 +171,7 @@ export function PhonicsGame({
         }
       }, 220);
     },
-    [speakQuestionWithGuide],
+    [enabledConsonants, speakQuestionWithGuide],
   );
 
   useEffect(() => {
@@ -306,8 +328,10 @@ export function PhonicsGame({
             className="bg-white rounded-3xl border-2 border-b-[6px] border-blue-200 border-b-blue-300 hover:bg-blue-50/40 active:translate-y-1 active:border-b-2 p-5 flex md:flex-col items-center justify-between gap-4 text-left md:text-center transition-all cursor-pointer"
           >
             <div className="flex items-center justify-center gap-2 shrink-0">
-              <span className="w-16 h-16 rounded-2xl bg-blue-50 border-2 border-blue-200 flex items-center justify-center font-letter text-4xl font-bold text-blue-700">
-                {formatCase('S', lowercase)}
+              <span
+                className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center font-letter text-4xl font-bold ${LETTERS[firstConsonant].bgClass} ${LETTERS[firstConsonant].borderClass} ${LETTERS[firstConsonant].textClass}`}
+              >
+                {formatCase(firstConsonant, lowercase)}
               </span>
             </div>
 
@@ -332,8 +356,10 @@ export function PhonicsGame({
             className="bg-white rounded-3xl border-2 border-b-[6px] border-emerald-200 border-b-emerald-300 hover:bg-emerald-50/40 active:translate-y-1 active:border-b-2 p-5 flex md:flex-col items-center justify-between gap-4 text-left md:text-center transition-all cursor-pointer"
           >
             <div className="flex items-center justify-center gap-1.5 shrink-0">
-              <span className="w-13 h-14 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center font-letter text-3xl font-bold text-emerald-700">
-                {formatCase('L', lowercase)}
+              <span
+                className={`w-13 h-14 rounded-2xl border-2 flex items-center justify-center font-letter text-3xl font-bold ${LETTERS[secondConsonant].bgClass} ${LETTERS[secondConsonant].borderClass} ${LETTERS[secondConsonant].textClass}`}
+              >
+                {formatCase(secondConsonant, lowercase)}
               </span>
               <span className="font-letter text-lg text-slate-400">+</span>
               <span className="w-13 h-14 rounded-2xl bg-rose-50 border-2 border-rose-200 flex items-center justify-center font-letter text-3xl font-bold text-rose-600">
@@ -360,10 +386,11 @@ export function PhonicsGame({
           <button
             type="button"
             onClick={() => startLevel('words')}
-            className="bg-white rounded-3xl border-2 border-b-[6px] border-amber-200 border-b-amber-300 hover:bg-amber-50/40 active:translate-y-1 active:border-b-2 p-5 flex md:flex-col items-center justify-between gap-4 text-left md:text-center transition-all cursor-pointer"
+            disabled={activeWords.length === 0}
+            className="bg-white rounded-3xl border-2 border-b-[6px] border-amber-200 border-b-amber-300 hover:bg-amber-50/40 active:translate-y-1 active:border-b-2 disabled:opacity-45 p-5 flex md:flex-col items-center justify-between gap-4 text-left md:text-center transition-all cursor-pointer"
           >
             <div className="flex items-center justify-center gap-2 shrink-0">
-              <ConceptIcon iconKey="sun" className="w-14 h-14" />
+              <ConceptIcon iconKey={activeWords[0]?.iconKey ?? 'sun'} className="w-14 h-14" />
             </div>
 
             <div className="flex-1 md:flex-none space-y-1">
@@ -396,7 +423,7 @@ export function PhonicsGame({
         <h2 className="text-3xl sm:text-4xl font-bold text-slate-900">¡Muy bien!</h2>
 
         <div className="flex items-center justify-center gap-2" aria-label={`${roundStars} estrellas`}>
-          {Array.from({ length: QUESTIONS_PER_ROUND }).map((_, i) => (
+          {Array.from({ length: Math.max(1, questions.length) }).map((_, i) => (
             <Star
               key={i}
               className="w-9 h-9 fill-amber-400 text-amber-500 animate-letter-pop"
@@ -452,9 +479,9 @@ export function PhonicsGame({
         {/* Visual Star Trail (no reading required!) */}
         <div
           className="flex items-center gap-1.5"
-          aria-label={`Progreso: ${roundStars} de ${QUESTIONS_PER_ROUND}`}
+          aria-label={`Progreso: ${roundStars} de ${questions.length}`}
         >
-          {Array.from({ length: QUESTIONS_PER_ROUND }).map((_, i) => (
+          {Array.from({ length: questions.length }).map((_, i) => (
             <Star
               key={i}
               className={`w-6 h-6 transition-transform ${
@@ -549,9 +576,19 @@ export function PhonicsGame({
 
         {/* Same Huge 2-Family Kid Keyboard as SoundExplorer (builds muscle memory!) */}
         <div className="w-full space-y-2.5 pt-3 border-t border-slate-100">
-          {/* Consonants S & L */}
-          <div className="grid grid-cols-2 gap-2.5 sm:max-w-md sm:mx-auto">
-            {CONSONANT_IDS.map((id) => {
+          {/* Enabled Consonants */}
+          <div
+            className={`grid gap-2.5 sm:mx-auto ${
+              enabledConsonants.length === 1
+                ? 'grid-cols-1 max-w-[180px] mx-auto'
+                : enabledConsonants.length === 2
+                  ? 'grid-cols-2 sm:max-w-md'
+                  : enabledConsonants.length === 3
+                    ? 'grid-cols-3 sm:max-w-lg'
+                    : 'grid-cols-2 sm:grid-cols-4 sm:max-w-2xl'
+            }`}
+          >
+            {enabledConsonants.map((id) => {
               const def = LETTERS[id];
               const isHinted = showHint && id === nextHintLetter;
               return (
@@ -559,14 +596,14 @@ export function PhonicsGame({
                   key={id}
                   type="button"
                   onClick={() => handleTileTap(id)}
-                  className={`rounded-2xl border-2 border-b-[6px] py-2.5 px-3 flex items-center justify-center gap-3 transition-all duration-150 active:translate-y-1 active:border-b-2 cursor-pointer ${
+                  className={`rounded-2xl border-2 border-b-[6px] py-2.5 px-3 flex items-center justify-center gap-2.5 transition-all duration-150 active:translate-y-1 active:border-b-2 cursor-pointer ${
                     def.bgClass
                   } ${def.borderClass} ${def.lipClass} ${
                     isHinted ? 'ring-4 ring-amber-400 scale-105' : ''
                   }`}
                 >
-                  <VowelArt letter={id} className="w-10 h-10 shrink-0" />
-                  <span className={`font-letter text-5xl font-bold leading-none ${def.textClass}`}>
+                  <VowelArt letter={id} className="w-9 h-9 shrink-0" />
+                  <span className={`font-letter text-4xl sm:text-5xl font-bold leading-none ${def.textClass}`}>
                     {formatCase(def.upper, lowercase)}
                   </span>
                 </button>

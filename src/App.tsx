@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Blocks,
+  Check,
   Map,
   SlidersHorizontal,
   Star,
@@ -11,6 +12,14 @@ import {
   X,
 } from 'lucide-react';
 import { phonicsAudio } from './audio/phonicsAudio';
+import {
+  CONSONANT_IDS,
+  ConsonantId,
+  DEFAULT_ENABLED_CONSONANTS,
+  formatCase,
+  getSyllablesForConsonants,
+  LETTERS,
+} from './data/phonicsData';
 import { SoundExplorer } from './components/SoundExplorer';
 import { SyllableMap } from './components/SyllableMap';
 import { PhonicsGame } from './components/PhonicsGame';
@@ -23,15 +32,27 @@ interface SavedProgress {
   discoveredSyllables: string[];
   stars: number;
   lowercase: boolean;
+  enabledConsonants: ConsonantId[];
 }
 
 const STORAGE_KEY = 'sonidomapa_progress_v1';
+
+function sanitizeConsonants(value: unknown): ConsonantId[] {
+  if (!Array.isArray(value)) return [...DEFAULT_ENABLED_CONSONANTS];
+  const valid = CONSONANT_IDS.filter((id) => value.includes(id));
+  return valid.length > 0 ? valid : [...DEFAULT_ENABLED_CONSONANTS];
+}
 
 function loadProgress(): SavedProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return { discoveredSyllables: [], stars: 0, lowercase: false };
+      return {
+        discoveredSyllables: [],
+        stars: 0,
+        lowercase: false,
+        enabledConsonants: [...DEFAULT_ENABLED_CONSONANTS],
+      };
     }
     const parsed = JSON.parse(raw) as Partial<SavedProgress>;
     return {
@@ -40,9 +61,15 @@ function loadProgress(): SavedProgress {
         : [],
       stars: typeof parsed.stars === 'number' ? parsed.stars : 0,
       lowercase: Boolean(parsed.lowercase),
+      enabledConsonants: sanitizeConsonants(parsed.enabledConsonants),
     };
   } catch {
-    return { discoveredSyllables: [], stars: 0, lowercase: false };
+    return {
+      discoveredSyllables: [],
+      stars: 0,
+      lowercase: false,
+      enabledConsonants: [...DEFAULT_ENABLED_CONSONANTS],
+    };
   }
 }
 
@@ -52,6 +79,13 @@ export default function App() {
   const [progress, setProgress] = useState<SavedProgress>(loadProgress);
   const [showParentDrawer, setShowParentDrawer] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [minConsonantNotice, setMinConsonantNotice] = useState(false);
+
+  const activeSyllables = getSyllablesForConsonants(progress.enabledConsonants);
+  const activeSyllableIds = new Set(activeSyllables.map((s) => s.id));
+  const activeDiscoveredCount = progress.discoveredSyllables.filter((id) =>
+    activeSyllableIds.has(id),
+  ).length;
 
   useEffect(() => {
     phonicsAudio.preloadCoreVoices();
@@ -90,6 +124,27 @@ export default function App() {
 
   const handleSetLowercase = (lowercase: boolean) => {
     setProgress((prev) => ({ ...prev, lowercase }));
+  };
+
+  const handleToggleConsonant = (id: ConsonantId) => {
+    setProgress((prev) => {
+      const exists = prev.enabledConsonants.includes(id);
+      if (exists && prev.enabledConsonants.length <= 1) {
+        setMinConsonantNotice(true);
+        return prev;
+      }
+      setMinConsonantNotice(false);
+      const nextRaw = exists
+        ? prev.enabledConsonants.filter((c) => c !== id)
+        : [...prev.enabledConsonants, id];
+      const ordered = CONSONANT_IDS.filter((c) => nextRaw.includes(c));
+      return { ...prev, enabledConsonants: ordered };
+    });
+  };
+
+  const handleEnableAllConsonants = () => {
+    setMinConsonantNotice(false);
+    setProgress((prev) => ({ ...prev, enabledConsonants: [...CONSONANT_IDS] }));
   };
 
   const handleResetProgress = () => {
@@ -182,7 +237,9 @@ export default function App() {
         {/* Desktop Workspace Utility Bar (hidden on phone to keep screen 100% kid-focused!) */}
         <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-slate-600">
-            <span className="font-semibold text-slate-800">Letras S, L y 5 vocales</span>
+            <span className="font-semibold text-slate-800">
+              Letras {progress.enabledConsonants.join(', ')} y 5 vocales
+            </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
@@ -230,6 +287,7 @@ export default function App() {
         {activeTab === 'explore' && (
           <SoundExplorer
             lowercase={progress.lowercase}
+            enabledConsonants={progress.enabledConsonants}
             discoveredSyllables={progress.discoveredSyllables}
             onDiscoverSyllable={handleDiscoverSyllable}
             onOpenMap={() => handleSwitchTab('map')}
@@ -239,6 +297,7 @@ export default function App() {
         {activeTab === 'map' && (
           <SyllableMap
             lowercase={progress.lowercase}
+            enabledConsonants={progress.enabledConsonants}
             discoveredSyllables={progress.discoveredSyllables}
             onDiscoverSyllable={handleDiscoverSyllable}
           />
@@ -247,6 +306,7 @@ export default function App() {
         {activeTab === 'game' && (
           <PhonicsGame
             lowercase={progress.lowercase}
+            enabledConsonants={progress.enabledConsonants}
             totalStars={progress.stars}
             onEarnStar={handleEarnStar}
             onDiscoverSyllable={handleDiscoverSyllable}
@@ -322,14 +382,17 @@ export default function App() {
           aria-modal="true"
           aria-label="Ajustes para papás"
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6 pb-8 sm:pb-6 shadow-xl border border-slate-200 space-y-5">
+          <div className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white p-6 pb-8 sm:pb-6 shadow-xl border border-slate-200 space-y-5">
             <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden -mt-2" />
 
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900">Ajustes para papás</h2>
               <button
                 type="button"
-                onClick={() => setShowParentDrawer(false)}
+                onClick={() => {
+                  setMinConsonantNotice(false);
+                  setShowParentDrawer(false);
+                }}
                 aria-label="Cerrar ajustes"
                 className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
               >
@@ -337,8 +400,75 @@ export default function App() {
               </button>
             </div>
 
+            {/* Active Consonants Picker */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Consonantes activas</p>
+                  <p className="text-xs text-slate-500">
+                    Elige qué letras practicar junto a las 5 vocales
+                  </p>
+                </div>
+                {progress.enabledConsonants.length < CONSONANT_IDS.length && (
+                  <button
+                    type="button"
+                    onClick={handleEnableAllConsonants}
+                    className="text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+                  >
+                    Activar todas
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-4 gap-2.5" role="group" aria-label="Elegir consonantes">
+                {CONSONANT_IDS.map((id) => {
+                  const def = LETTERS[id];
+                  const active = progress.enabledConsonants.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleToggleConsonant(id)}
+                      aria-pressed={active}
+                      className={`relative min-h-[72px] rounded-2xl border-2 border-b-4 p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:translate-y-0.5 ${
+                        active
+                          ? `${def.bgClass} ${def.borderClass} ${def.lipClass}`
+                          : 'bg-slate-50 border-slate-200 border-b-slate-200 opacity-50 hover:opacity-75'
+                      }`}
+                    >
+                      {active && (
+                        <span
+                          className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center text-white"
+                          style={{ backgroundColor: def.accentHex }}
+                          aria-hidden="true"
+                        >
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                      <span
+                        className={`font-letter text-3xl font-bold leading-none ${
+                          active ? def.textClass : 'text-slate-400'
+                        }`}
+                      >
+                        {formatCase(def.upper, progress.lowercase)}
+                      </span>
+                      <span className="text-[10px] font-semibold text-slate-500 leading-none">
+                        {def.phonemeLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {minConsonantNotice && (
+                <p className="text-xs font-medium text-amber-700">
+                  Deja al menos una consonante activa para jugar.
+                </p>
+              )}
+            </div>
+
             {/* Install App (PWA) */}
-            <div className="space-y-2">
+            <div className="space-y-2 pt-2 border-t border-slate-100">
               <PWAInstallButton />
               <p className="text-xs text-slate-500">
                 Al instalar SonidoMapa en el móvil, se abre a pantalla completa y todos los sonidos funcionan incluso sin internet.
@@ -397,7 +527,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <div className="text-xs text-slate-600">
                 <strong className="text-slate-900 tabular-nums">
-                  {progress.discoveredSyllables.length}/20
+                  {activeDiscoveredCount}/{activeSyllables.length}
                 </strong>{' '}
                 sílabas ·{' '}
                 <strong className="text-slate-900 tabular-nums">{progress.stars}</strong> estrellas

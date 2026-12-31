@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeftRight, Star, Turtle, Volume2 } from 'lucide-react';
 import {
-  DECODABLE_WORDS,
+  ConsonantId,
   DecodableWord,
   formatCase,
+  getSyllablesForConsonants,
+  getWordsForConsonants,
   LETTERS,
   STORYBOOK_IMAGES,
   SYLLABLE_BY_ID,
@@ -15,27 +17,52 @@ import { ConceptIcon, StorybookImage } from './PhonicsIllustrations';
 
 interface SyllableMapProps {
   lowercase: boolean;
+  enabledConsonants: ConsonantId[];
   discoveredSyllables: string[];
   onDiscoverSyllable: (syllableId: string) => void;
 }
 
 type MapFilter = 'all' | 'directa' | 'inversa';
 
+const DIRECT_ROW_BORDER: Record<ConsonantId, string> = {
+  S: 'border-blue-200 border-b-blue-300',
+  L: 'border-emerald-200 border-b-emerald-300',
+  M: 'border-purple-200 border-b-purple-300',
+  P: 'border-orange-200 border-b-orange-300',
+};
+
+const INVERSE_ROW_BORDER: Record<ConsonantId, string> = {
+  S: 'border-rose-200 border-b-rose-300',
+  L: 'border-amber-200 border-b-amber-300',
+  M: 'border-fuchsia-200 border-b-fuchsia-300',
+  P: 'border-orange-200 border-b-orange-300',
+};
+
 export function SyllableMap({
   lowercase,
+  enabledConsonants,
   discoveredSyllables,
   onDiscoverSyllable,
 }: SyllableMapProps) {
+  const activeSyllables = getSyllablesForConsonants(enabledConsonants);
+  const activeWords = getWordsForConsonants(enabledConsonants);
+  const activeSyllableIds = new Set(activeSyllables.map((s) => s.id));
+  const activeDiscoveredCount = discoveredSyllables.filter((id) => activeSyllableIds.has(id)).length;
+
   const [filter, setFilter] = useState<MapFilter>('all');
-  const [selectedSyllable, setSelectedSyllable] = useState<SyllableDef>(SYLLABLE_BY_ID['SA']);
+  const [selectedSyllable, setSelectedSyllable] = useState<SyllableDef>(
+    () => activeSyllables[0] ?? SYLLABLE_BY_ID['SA'],
+  );
   const [blendStep, setBlendStep] = useState<0 | 1 | 2 | 3>(0);
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [activeWordLetterIdx, setActiveWordLetterIdx] = useState<number>(-1);
 
-  const directS = SYLLABLES.filter((s) => s.type === 'directa' && s.first === 'S');
-  const directL = SYLLABLES.filter((s) => s.type === 'directa' && s.first === 'L');
-  const inverseS = SYLLABLES.filter((s) => s.type === 'inversa' && s.second === 'S');
-  const inverseL = SYLLABLES.filter((s) => s.type === 'inversa' && s.second === 'L');
+  useEffect(() => {
+    if (!activeSyllableIds.has(selectedSyllable.id) && activeSyllables[0]) {
+      setSelectedSyllable(activeSyllables[0]);
+      setBlendStep(0);
+    }
+  }, [enabledConsonants, selectedSyllable.id]);
 
   const handleSelectSyllable = (syl: SyllableDef) => {
     setSelectedSyllable(syl);
@@ -160,7 +187,7 @@ export function SyllableMap({
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                {selectedSyllable.exampleWord} · {discoveredSyllables.length}/20 estrellas
+                {selectedSyllable.exampleWord} · {activeDiscoveredCount}/{activeSyllables.length} estrellas
               </p>
             </div>
           </div>
@@ -207,7 +234,7 @@ export function SyllableMap({
           {(
             [
               { id: 'all', label: 'Todas' },
-              { id: 'directa', label: 'S / L primero' },
+              { id: 'directa', label: 'Consonante primero' },
               { id: 'inversa', label: 'Vocal primero' },
             ] as const
           ).map((tab) => (
@@ -233,15 +260,29 @@ export function SyllableMap({
       <div className={`grid grid-cols-1 ${filter === 'all' ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-6`}>
         {(filter === 'all' || filter === 'directa') && (
           <section className="bg-white rounded-3xl border-2 border-slate-200/80 p-4 sm:p-6 space-y-5">
-            {renderSyllableRow('S + vocal', directS, 'border-blue-200 border-b-blue-300')}
-            {renderSyllableRow('L + vocal', directL, 'border-emerald-200 border-b-emerald-300')}
+            {enabledConsonants.map((c) => (
+              <div key={`direct-${c}`}>
+                {renderSyllableRow(
+                  `${formatCase(c, lowercase)} + vocal`,
+                  SYLLABLES.filter((s) => s.type === 'directa' && s.first === c),
+                  DIRECT_ROW_BORDER[c],
+                )}
+              </div>
+            ))}
           </section>
         )}
 
         {(filter === 'all' || filter === 'inversa') && (
           <section className="bg-white rounded-3xl border-2 border-slate-200/80 p-4 sm:p-6 space-y-5">
-            {renderSyllableRow('Vocal + S', inverseS, 'border-rose-200 border-b-rose-300')}
-            {renderSyllableRow('Vocal + L', inverseL, 'border-amber-200 border-b-amber-300')}
+            {enabledConsonants.map((c) => (
+              <div key={`inverse-${c}`}>
+                {renderSyllableRow(
+                  `Vocal + ${formatCase(c, lowercase)}`,
+                  SYLLABLES.filter((s) => s.type === 'inversa' && s.second === c),
+                  INVERSE_ROW_BORDER[c],
+                )}
+              </div>
+            ))}
           </section>
         )}
       </div>
@@ -250,13 +291,13 @@ export function SyllableMap({
       <section className="bg-white rounded-3xl border-2 border-slate-200/80 p-4 sm:p-6 space-y-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-semibold text-slate-900">
-            Primeras palabras
+            Primeras palabras ({activeWords.length})
           </h2>
           <span className="text-xs text-slate-500">Toca para escuchar</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {DECODABLE_WORDS.map((word) => {
+          {activeWords.map((word) => {
             const isPlaying = activeWordId === word.id;
             return (
               <button
