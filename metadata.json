@@ -1,0 +1,6 @@
+{
+  "name": "SonidoMapa",
+  "description": "Mapa interactivo y juego de sonidos en español para enseñar a leer a niños con las 5 vocales y las letras S y L.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
