@@ -228,17 +228,12 @@ export function PhonicsGame({
 
       phonicsAudio.playSuccess();
       window.setTimeout(() => {
-        phonicsAudio.playGuideThenClip(
-          'guide_bravo',
-          currentQuestion.clipKey,
-          currentQuestion.displayLabel.toLowerCase(),
-          140,
-        );
+        phonicsAudio.playGuide('guide_bravo');
       }, 320);
 
       window.setTimeout(() => {
         advanceToNext(currentIdx + 1);
-      }, 2100);
+      }, 1650);
     } else {
       phonicsAudio.playGentleHint();
       setFeedback('hint');
