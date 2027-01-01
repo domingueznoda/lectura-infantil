@@ -48,6 +48,12 @@ interface PhonicsGameProps {
 
 const QUESTIONS_PER_ROUND = 6;
 
+const LEVEL_STAR_MULTIPLIER: Record<GameLevel, number> = {
+  letters: 1,
+  syllables: 2,
+  words: 3,
+};
+
 function pickShuffled<T>(items: T[], count: number): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -122,8 +128,10 @@ export function PhonicsGame({
   const [entered, setEntered] = useState<LetterId[]>([]);
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'hint'>('idle');
   const [showHint, setShowHint] = useState(false);
+  const [correctCount, setCorrectCount] = useState(0);
   const [roundStars, setRoundStars] = useState(0);
 
+  const starMultiplier = LEVEL_STAR_MULTIPLIER[level];
   const currentQuestion = questions[currentIdx] ?? null;
   const firstConsonant: ConsonantId = enabledConsonants[0] ?? 'S';
   const secondConsonant: ConsonantId = enabledConsonants[1] ?? firstConsonant;
@@ -162,6 +170,7 @@ export function PhonicsGame({
       setEntered([]);
       setFeedback('idle');
       setShowHint(false);
+      setCorrectCount(0);
       setRoundStars(0);
       setScreen('PLAYING');
 
@@ -220,8 +229,9 @@ export function PhonicsGame({
 
     if (isMatch) {
       setFeedback('correct');
-      setRoundStars((s) => s + 1);
-      onEarnStar(1);
+      setCorrectCount((c) => c + 1);
+      setRoundStars((s) => s + starMultiplier);
+      onEarnStar(starMultiplier);
       if (currentQuestion.syllable) {
         onDiscoverSyllable(currentQuestion.syllable.id);
       }
@@ -333,8 +343,9 @@ export function PhonicsGame({
             <div className="flex-1 md:flex-none space-y-1">
               <p className="text-xs font-semibold text-blue-700">Nivel 1</p>
               <h3 className="text-lg sm:text-xl font-semibold text-slate-900">1 letra</h3>
-              <div className="flex items-center md:justify-center gap-1" aria-hidden="true">
+              <div className="inline-flex items-center md:justify-center gap-1" aria-label="1 estrella por acierto">
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                <span className="font-letter text-xs font-bold text-amber-700 tabular-nums">×1</span>
               </div>
             </div>
 
@@ -344,7 +355,7 @@ export function PhonicsGame({
             </span>
           </button>
 
-          {/* Level 2: 2 Letters (Syllables) */}
+          {/* Level 2: 2 Letters (Syllables) — x2 stars */}
           <button
             type="button"
             onClick={() => startLevel('syllables')}
@@ -365,9 +376,13 @@ export function PhonicsGame({
             <div className="flex-1 md:flex-none space-y-1">
               <p className="text-xs font-semibold text-emerald-700">Nivel 2</p>
               <h3 className="text-lg sm:text-xl font-semibold text-slate-900">2 letras</h3>
-              <div className="flex items-center md:justify-center gap-1" aria-hidden="true">
+              <div
+                className="inline-flex items-center md:justify-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/80"
+                aria-label="2 estrellas por acierto"
+              >
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                <span className="font-letter text-xs font-bold text-amber-700 tabular-nums ml-0.5">×2</span>
               </div>
             </div>
 
@@ -377,7 +392,7 @@ export function PhonicsGame({
             </span>
           </button>
 
-          {/* Level 3: Words with Picture */}
+          {/* Level 3: Words with Picture — x3 stars */}
           <button
             type="button"
             onClick={() => startLevel('words')}
@@ -391,10 +406,14 @@ export function PhonicsGame({
             <div className="flex-1 md:flex-none space-y-1">
               <p className="text-xs font-semibold text-amber-700">Nivel 3</p>
               <h3 className="text-lg sm:text-xl font-semibold text-slate-900">Palabras</h3>
-              <div className="flex items-center md:justify-center gap-1" aria-hidden="true">
+              <div
+                className="inline-flex items-center md:justify-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/80"
+                aria-label="3 estrellas por acierto"
+              >
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                <span className="font-letter text-xs font-bold text-amber-700 tabular-nums ml-0.5">×3</span>
               </div>
             </div>
 
@@ -415,15 +434,47 @@ export function PhonicsGame({
           <Trophy className="w-12 h-12 text-amber-500" />
         </div>
 
-        <h2 className="text-3xl sm:text-4xl font-bold text-slate-900">¡Muy bien!</h2>
+        <div className="space-y-1.5">
+          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900">¡Muy bien!</h2>
+          <div className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-800 font-letter text-xl sm:text-2xl font-bold tabular-nums">
+            <Star className="w-6 h-6 fill-amber-400 text-amber-500" />
+            <span>+{roundStars}</span>
+            {starMultiplier > 1 && (
+              <span className="text-sm sm:text-base font-bold text-amber-600">
+                ({correctCount} × {starMultiplier})
+              </span>
+            )}
+          </div>
+        </div>
 
-        <div className="flex items-center justify-center gap-2" aria-label={`${roundStars} estrellas`}>
-          {Array.from({ length: Math.max(1, questions.length) }).map((_, i) => (
-            <Star
-              key={i}
-              className="w-9 h-9 fill-amber-400 text-amber-500 animate-letter-pop"
-              style={{ animationDelay: `${i * 75}ms` }}
-            />
+        {/* Visual star clusters showing 1, 2, or 3 stars earned on each solved challenge */}
+        <div
+          className="flex flex-wrap items-center justify-center gap-2.5"
+          aria-label={`${roundStars} estrellas ganadas`}
+        >
+          {Array.from({ length: Math.max(1, correctCount) }).map((_, groupIdx) => (
+            <div
+              key={groupIdx}
+              className={`inline-flex items-center justify-center gap-0.5 rounded-2xl animate-letter-pop ${
+                starMultiplier > 1
+                  ? 'bg-amber-50/90 border border-amber-200 px-2.5 py-1.5'
+                  : 'p-0.5'
+              }`}
+              style={{ animationDelay: `${groupIdx * 70}ms` }}
+            >
+              {Array.from({ length: starMultiplier }).map((__, sIdx) => (
+                <Star
+                  key={sIdx}
+                  className={`${
+                    starMultiplier === 3
+                      ? 'w-5 h-5 sm:w-6 sm:h-6'
+                      : starMultiplier === 2
+                        ? 'w-6 h-6 sm:w-7 sm:h-7'
+                        : 'w-8 h-8 sm:w-9 sm:h-9'
+                  } fill-amber-400 text-amber-500`}
+                />
+              ))}
+            </div>
           ))}
         </div>
 
@@ -471,23 +522,34 @@ export function PhonicsGame({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        {/* Visual Star Trail (no reading required!) */}
-        <div
-          className="flex items-center gap-1.5"
-          aria-label={`Progreso: ${roundStars} de ${questions.length}`}
-        >
-          {Array.from({ length: questions.length }).map((_, i) => (
-            <Star
-              key={i}
-              className={`w-6 h-6 transition-transform ${
-                i < roundStars
-                  ? 'fill-amber-400 text-amber-500 scale-110'
-                  : i === currentIdx
-                    ? 'text-blue-400 scale-105'
-                    : 'text-slate-200'
-              }`}
-            />
-          ))}
+        {/* Visual Star Trail + Multiplier Indicator */}
+        <div className="flex items-center gap-2">
+          <div
+            className="flex items-center gap-1 sm:gap-1.5"
+            aria-label={`Progreso: ${correctCount} de ${questions.length}`}
+          >
+            {Array.from({ length: questions.length }).map((_, i) => (
+              <Star
+                key={i}
+                className={`w-5 h-5 sm:w-6 sm:h-6 transition-transform ${
+                  i < correctCount
+                    ? 'fill-amber-400 text-amber-500 scale-110'
+                    : i === currentIdx
+                      ? 'text-blue-400 scale-105'
+                      : 'text-slate-200'
+                }`}
+              />
+            ))}
+          </div>
+
+          {starMultiplier > 1 && (
+            <span
+              className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-letter text-xs sm:text-sm font-bold text-amber-700 tabular-nums shrink-0"
+              aria-label={`Cada acierto vale ${starMultiplier} estrellas`}
+            >
+              ×{starMultiplier}
+            </span>
+          )}
         </div>
 
         <button
@@ -504,10 +566,24 @@ export function PhonicsGame({
       {/* Main Kid Challenge Card */}
       <section className="bg-white rounded-3xl border-2 border-slate-200/80 p-4 sm:p-6 flex flex-col items-center gap-5 relative overflow-hidden">
         {feedback === 'correct' && (
-          <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center gap-8" aria-hidden="true">
-            <Star className="w-7 h-7 fill-amber-400 text-amber-500 animate-confetti-float" />
-            <Star className="w-6 h-6 fill-emerald-400 text-emerald-500 animate-confetti-float" style={{ animationDelay: '80ms' }} />
-            <Star className="w-7 h-7 fill-blue-400 text-blue-500 animate-confetti-float" style={{ animationDelay: '150ms' }} />
+          <div
+            className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center"
+            aria-live="polite"
+          >
+            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-2xl bg-amber-50/95 border-2 border-amber-300 shadow-md animate-star-reward">
+              <div className="flex items-center gap-1">
+                {Array.from({ length: starMultiplier }).map((_, idx) => (
+                  <Star
+                    key={idx}
+                    className="w-6 h-6 sm:w-7 sm:h-7 fill-amber-400 text-amber-500 animate-letter-pop"
+                    style={{ animationDelay: `${idx * 90}ms` }}
+                  />
+                ))}
+              </div>
+              <span className="font-letter text-xl sm:text-2xl font-bold text-amber-700 tabular-nums">
+                +{starMultiplier}
+              </span>
+            </div>
           </div>
         )}
 

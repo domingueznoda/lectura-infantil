@@ -74,7 +74,7 @@ function loadProgress(): SavedProgress {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('explore');
+  const [activeTab, setActiveTab] = useState<AppTab>('game');
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState<SavedProgress>(loadProgress);
   const [showParentDrawer, setShowParentDrawer] = useState(false);
@@ -171,7 +171,7 @@ export default function App() {
           {/* Zone 1: Single text element wordmark */}
           <button
             type="button"
-            onClick={() => handleSwitchTab('explore')}
+            onClick={() => handleSwitchTab('game')}
             className="font-letter text-xl md:text-2xl font-bold tracking-tight text-blue-700 hover:text-blue-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             SonidoMapa
@@ -184,9 +184,9 @@ export default function App() {
           >
             {(
               [
-                { id: 'explore', label: 'Explora y Junta' },
-                { id: 'map', label: 'Mapa de Sílabas' },
                 { id: 'game', label: 'Juego' },
+                { id: 'explore', label: 'Explora y junta' },
+                { id: 'map', label: 'Mapa de sílabas' },
               ] as const
             ).map((item) => {
               const active = activeTab === item.id;
@@ -323,25 +323,25 @@ export default function App() {
           {(
             [
               {
+                id: 'game' as const,
+                label: 'Juego',
+                Icon: Trophy,
+                activeColor: 'text-amber-600',
+                activeBg: 'bg-amber-50',
+              },
+              {
                 id: 'explore' as const,
-                label: 'Letras',
+                label: 'Explora y junta',
                 Icon: Blocks,
                 activeColor: 'text-blue-700',
                 activeBg: 'bg-blue-50',
               },
               {
                 id: 'map' as const,
-                label: 'Mapa',
+                label: 'Mapa de sílabas',
                 Icon: Map,
                 activeColor: 'text-emerald-700',
                 activeBg: 'bg-emerald-50',
-              },
-              {
-                id: 'game' as const,
-                label: 'Juego',
-                Icon: Trophy,
-                activeColor: 'text-amber-600',
-                activeBg: 'bg-amber-50',
               },
             ]
           ).map(({ id, label, Icon, activeColor, activeBg }) => {
@@ -352,7 +352,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleSwitchTab(id)}
                 aria-current={active ? 'page' : undefined}
-                className="flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                className="flex flex-col items-center justify-center gap-0.5 cursor-pointer px-1"
               >
                 <span
                   className={`w-12 h-8 rounded-2xl flex items-center justify-center transition-colors ${
@@ -362,7 +362,7 @@ export default function App() {
                   <Icon className="w-6 h-6" />
                 </span>
                 <span
-                  className={`text-[11px] font-semibold tracking-tight ${
+                  className={`text-[11px] font-semibold tracking-tight leading-tight text-center whitespace-nowrap ${
                     active ? activeColor : 'text-slate-500'
                   }`}
                 >
